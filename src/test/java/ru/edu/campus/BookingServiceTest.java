@@ -26,7 +26,7 @@ class BookingServiceTest {
 
     private BookingRequest request(EventType type, int attendees, String start, String end) {
         return new BookingRequest(type, attendees, day,
-            LocalTime.parse(start), LocalTime.parse(end), "Test Organizer");
+                LocalTime.parse(start), LocalTime.parse(end), "Test Organizer");
     }
 
     @Test
@@ -70,12 +70,37 @@ class BookingServiceTest {
     @Test
     void rejectsInvalidTimeWindow() {
         assertThrows(IllegalArgumentException.class,
-            () -> request(EventType.LECTURE, 20, "12:00", "11:00"));
+                () -> request(EventType.LECTURE, 20, "12:00", "11:00"));
     }
 
     @Test
     void receiptIsSimpleAndDeterministic() {
         Booking booking = service.book(request(EventType.LECTURE, 25, "11:00", "12:00"));
         assertEquals("Booking #1 | Room A101 | 11:00-12:00", new ReceiptFormatter().format(booking));
+    }
+
+
+    @Test
+    void hybridSelectsSmallestSuitableRoom() {
+        // Сценарий 4
+        Booking booking = service.book(request(EventType.HYBRID, 25, "11:00", "12:00"));
+        assertEquals("A101", booking.room().id());
+    }
+
+    @Test
+    void hybridChoosesAlternativeWhenBestIsOccupied() {
+        // Сценарий 5
+        LocalDate busyDay = LocalDate.of(2026, 12, 1);
+        BookingRequest hybridRequest = new BookingRequest(
+                EventType.HYBRID,
+                25,
+                busyDay,
+                LocalTime.of(9, 30),
+                LocalTime.of(10, 0),
+                "Test Organizer"
+        );
+
+        Booking booking = service.book(hybridRequest);
+        assertEquals("E201", booking.room().id());
     }
 }
